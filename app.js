@@ -4,28 +4,33 @@ async function ishla() {
   const browser = await puppeteer.launch({ headless: true });
   const page = await browser.newPage();
 
-  await page.goto("https://quotes.toscrape.com/");
+  let url = "https://quotes.toscrape.com/";
+  let quot = [];
 
-  const data = await page.evaluate(() => {
-    let result = [];
+  while (url) {
+    await page.goto(url, { waitUntil: "networkidle2" });
 
-    const cards = document.querySelectorAll(".quote");
-
-    cards.forEach((card) => {
-      const title = card.querySelector(".text")?.textContent.trim();
-      const author = card.querySelector(".author")?.textContent.trim();
-
-      const tags = [...card.querySelectorAll(".tags .tag")].map((e) =>
-        e.textContent.trim()
-      );
-
-      result.push({ title, author, tags });
+    const quotes = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll(".quote")).map((card) => {
+        const title = card.querySelector(".text")?.textContent.trim();
+        const author = card.querySelector(".author")?.textContent.trim();
+        const tags = [...card.querySelectorAll(".tags .tag")].map((t) =>
+          t.textContent.trim()
+        );
+        return { title, author, tags };
+      });
     });
 
-    return result;
-  });
+    quot.push(...quotes);
 
-  console.log(data);
+    const nextLink = await page
+      .$eval(".next a", (a) => a.getAttribute("href"))
+      .catch(() => null);
+    url = nextLink ? new URL(nextLink, url).href : null;
+  }
+
+  console.log(quot);
+  
 
   await browser.close();
 }
