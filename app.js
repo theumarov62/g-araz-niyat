@@ -8,6 +8,7 @@ async function ishla() {
   let quot = [];
 
   while (url) {
+    // WaitUntil sahifa to'liq yuklanganini kutadi
     await page.goto(url, { waitUntil: "networkidle2" });
 
     const quotes = await page.evaluate(() => {
@@ -30,7 +31,6 @@ async function ishla() {
   }
 
   console.log(quot);
-  
 
   await browser.close();
 }
